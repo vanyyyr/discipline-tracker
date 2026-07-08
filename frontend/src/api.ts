@@ -2,7 +2,8 @@
 
 import { Dashboard, HabitPayload, IncomePayload } from "./types";
 
-async function json<T>(res: Response): Promise<T> {
+async function json<T>(promise: Promise<Response>): Promise<T> {
+  const res = await promise;
   if (!res.ok) throw new Error(`API ${res.status}`);
   return res.json() as Promise<T>;
 }
