@@ -1,0 +1,27 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# --- Секреты ---
+backend/.env
+.env
+
+# --- БД (локальный SQLite) ---
+*.db
+*.sqlite
+*.sqlite3
+
+# --- Node / фронтенд ---
+node_modules/
+frontend/dist/
+backend/webapp/assets/
+
+# --- OS / IDE ---
+.DS_Store
+.idea/
+.vscode/
+*.swp
