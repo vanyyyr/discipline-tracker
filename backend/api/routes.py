@@ -20,6 +20,7 @@ from sqlmodel import Session, select
 from db import get_session
 from models import Day, Habit, Income
 import services
+from config import settings
 
 router = APIRouter(prefix="/api", tags=["tracker"])
 
@@ -105,3 +106,13 @@ def post_habit(
         reading=payload.reading,
     )
     return services.build_dashboard(session)
+
+
+@router.get("/debug-config")
+def debug_config():
+    return {
+        "WEBAPP_URL": settings.webapp_url,
+        "BOT_TOKEN_set": bool(settings.bot_token),
+        "CHAT_ID": settings.chat_id,
+        "DATABASE_URL_set": bool(settings.database_url),
+    }

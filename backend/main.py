@@ -27,6 +27,9 @@ from config import settings
 from db import init_db
 from scheduler import make_scheduler
 
+import logging
+logger = logging.getLogger(__name__)
+
 # Глобальные объекты бота/планировщика — создаются в lifespan.
 bot: Bot | None = None
 scheduler = None
@@ -47,6 +50,12 @@ async def lifespan(app: FastAPI):
                 token=settings.bot_token,
                 default=DefaultBotProperties(parse_mode="HTML"),
             )
+            # Remove any existing webhook to avoid conflicts with polling
+            try:
+                await bot.delete_webhook(drop_pending_updates=True)
+                logger.info("Вебхук удалён, polling будет работать")
+            except Exception as e:
+                logger.warning(f"Не удалось удалить вебхук: {e}")
             dp = Dispatcher()
             dp.include_router(bot_router)
             # Запускаем polling как фоновую задачу в том же цикле.
