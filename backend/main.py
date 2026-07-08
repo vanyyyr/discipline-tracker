@@ -42,21 +42,27 @@ async def lifespan(app: FastAPI):
 
     # 2. Бот: polling в фоне (если токен задан).
     if settings.bot_token:
-        bot = Bot(
-            token=settings.bot_token,
-            default=DefaultBotProperties(parse_mode="HTML"),
-        )
-        dp = Dispatcher()
-        dp.include_router(bot_router)
-        # Запускаем polling как фоновую задачу в том же цикле.
-        polling_task = asyncio.create_task(
-            dp.start_polling(bot, _bot=bot)
-        )
+        try:
+            bot = Bot(
+                token=settings.bot_token,
+                default=DefaultBotProperties(parse_mode="HTML"),
+            )
+            dp = Dispatcher()
+            dp.include_router(bot_router)
+            # Запускаем polling как фоновую задачу в том же цикле.
+            polling_task = asyncio.create_task(
+                dp.start_polling(bot, _bot=bot)
+            )
 
-        # 3. Планировщик пушей.
-        scheduler = make_scheduler(bot)
-        scheduler.start()
-        print("[main] Бот и планировщик запущены.")
+            # 3. Планировщик пушей.
+            scheduler = make_scheduler(bot)
+            scheduler.start()
+            print("[main] Бот и планировщик запущены.")
+        except Exception as e:
+            print(f"[main] Ошибка инициализации бота: {e}")
+            bot = None
+            scheduler = None
+            polling_task = None
     else:
         polling_task = None
         print("[main] BOT_TOKEN не задан — бот отключён (только API).")
