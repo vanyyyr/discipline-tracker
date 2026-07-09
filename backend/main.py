@@ -4,7 +4,7 @@
   1. init_db() — создаёт таблицы и засевает 30-дневный спринт.
   2. Поднимаем бота (polling, т.к. на Render без webhook-сертификата проще).
   3. Настраиваем и стартуем планировщик пушей.
-  4. Монтируем REST API и статику Mini App на FastAPI, запускаем uvicorn.
+  4. Монтируем только REST API на FastAPI, запускаем uvicorn.
 
 Всё крутится в одном asyncio-цикле: uvicorn (server loop) + бот (polling)
 + scheduler. Так для MVP не нужны webhook, домен для бота и очередь задач.
@@ -15,11 +15,10 @@ import asyncio
 import os
 from contextlib import asynccontextmanager
 
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
-from fastapi import FastAPI
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 
 from api.routes import router as api_router
 from bot.router import router as bot_router
@@ -92,28 +91,17 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Discipline Tracker", lifespan=lifespan)
 
+# CORS middleware – allow all origins for MVP (adjust as needed)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # In production, replace with actual origins
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 # REST API для Mini App.
 app.include_router(api_router)
-
-# Статика собранного Mini App (frontend/dist копируется в backend/webapp).
-WEBAPP_DIR = os.path.join(os.path.dirname(__file__), "webapp")
-if os.path.isdir(WEBAPP_DIR):
-    app.mount("/assets", StaticFiles(directory=os.path.join(WEBAPP_DIR, "assets")), name="assets")
-
-    @app.get("/")
-    def root():
-        """Раздаём index.html Mini App по корневому маршруту."""
-        return FileResponse(os.path.join(WEBAPP_DIR, "index.html"))
-
-    # SPA fallback: любые не-API маршруты → index.html (чтобы роутинг фронта работал).
-    @app.get("/{full_path:path}")
-    def spa(full_path: str):
-        if full_path.startswith("api"):
-            return None
-        index = os.path.join(WEBAPP_DIR, "index.html")
-        if os.path.isfile(index):
-            return FileResponse(index)
-        return {"detail": "webapp not built"}
 
 
 if __name__ == "__main__":
